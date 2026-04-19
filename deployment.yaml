@@ -1,0 +1,186 @@
+# ──────────────────────────────────────────────────────────────
+# Ani-Stream-Ops — Kubernetes Manifests
+# Includes: Namespace, Deployments, Services, HPA
+# ──────────────────────────────────────────────────────────────
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ani-stream
+  labels:
+    app.kubernetes.io/name: ani-stream-ops
+
+---
+# ── Backend API Deployment ────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ani-api
+  namespace: ani-stream
+  labels:
+    app: ani-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ani-api
+  template:
+    metadata:
+      labels:
+        app: ani-api
+    spec:
+      containers:
+        - name: ani-api
+          image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.YOUR_REGION.amazonaws.com/ani-stream-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          env:
+            - name: PORT
+              value: "8000"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "400m"
+              memory: "256Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ani-api
+  namespace: ani-stream
+spec:
+  selector:
+    app: ani-api
+  ports:
+    - port: 80
+      targetPort: 8000
+  type: ClusterIP
+
+---
+# HPA: auto-scale API pods when CPU > 70%
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ani-api-hpa
+  namespace: ani-stream
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ani-api
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+
+---
+# ── Frontend Deployment ───────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ani-frontend
+  namespace: ani-stream
+  labels:
+    app: ani-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ani-frontend
+  template:
+    metadata:
+      labels:
+        app: ani-frontend
+    spec:
+      containers:
+        - name: ani-frontend
+          image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.YOUR_REGION.amazonaws.com/ani-stream-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 15
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ani-frontend
+  namespace: ani-stream
+spec:
+  selector:
+    app: ani-frontend
+  ports:
+    - port: 80
+      targetPort: 80
+  type: LoadBalancer   # Exposes frontend publicly on cloud clusters
+
+---
+# HPA: auto-scale frontend pods
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ani-frontend-hpa
+  namespace: ani-stream
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ani-frontend
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
