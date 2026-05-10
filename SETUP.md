@@ -1,287 +1,248 @@
-# 🎌 Ani-Stream-Ops Setup Guide
+# Ani-Stream-Ops Complete Setup Guide
 
-## Quick Start (5 minutes)
+## 🚀 Quick Start
 
-### Prerequisites
-- **Python 3.12+**
-- **Node.js 20+** & npm
+### Option 1: Local Development
 
-### Terminal 1 - Backend
-
+**Terminal 1 - Backend:**
 ```bash
-# Create virtual environment
-python3 -m venv venv
-
-# Activate virtual environment
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
+cd backend
+python -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
-
-# Start FastAPI backend
 python main.py
 ```
 
-**Expected Output:**
-```
-INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
-```
-
-✅ Backend is running at `http://localhost:8000`
-
----
-
-### Terminal 2 - Frontend
-
+**Terminal 2 - Frontend:**
 ```bash
-# Install Node dependencies
+cd frontend
 npm install
-
-# Start React development server
-NVITE_API_URL=http://localhost:8000 npm run dev
+VITE_API_URL=http://localhost:8000 npm run dev
 ```
 
-**Expected Output:**
-```
-  VITE v5.x.x  ready in 1234 ms
+App: http://localhost:5173
 
-  ➜  Local:   http://localhost:5173/
-```
+### Option 2: Docker Compose
 
-✅ Frontend is running at `http://localhost:5173`
-
----
-
-## 🌐 Access the App
-
-Open your browser:
-```
-http://localhost:5173
-```
-
-### Features to Test:
-- ✅ Browse anime grid
-- ✅ Search by title (debounced)
-- ✅ Filter by status (ongoing/completed)
-- ✅ View trending/top-rated anime
-- ✅ Click anime cards to see details
-- ✅ View episodes in modal
-
----
-
-## 🔗 API Endpoints
-
-Backend runs at: `http://localhost:8000`
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/health` | Health check |
-| GET | `/api/anime` | Get all anime |
-| GET | `/api/anime?genre=Action` | Filter by genre |
-| GET | `/api/anime?status=ongoing` | Filter by status |
-| GET | `/api/anime/search?q=naruto` | Search anime |
-| GET | `/api/anime/trending/top` | Get top-rated anime |
-| GET | `/api/anime/{id}` | Get single anime |
-| GET | `/api/anime/{id}/episodes` | Get episodes |
-
-### Interactive Docs:
-Visit `http://localhost:8000/docs` for Swagger UI
-
----
-
-## 📁 Project Structure
-
-```
-ani-stream-ops/
-├── src/                    # Frontend source
-│   ├── main.jsx           # React entry point
-│   ├── App.jsx            # Root component
-│   ├── App.css            # All styling
-│   ├── components/        # React components
-│   │   ├── Navbar.jsx
-│   │   ├── AnimeCard.jsx
-│   │   └── AnimeModal.jsx
-│   └── api/
-│       └── animeApi.js    # API client
-├── package.json           # npm dependencies
-├── vite.config.js         # Vite configuration
-├── index.html             # HTML entry point
-├── main.py                # FastAPI backend
-├── requirements.txt       # Python dependencies
-├── .env.example           # Environment template
-├── .gitignore             # Git ignore rules
-└── venv/                  # Virtual environment (created by you)
-```
-
----
-
-## 🐳 Docker Deployment
-
-### Build Images
-
-```bash
-# Frontend
-docker build -f Dockerfile -t ani-stream-frontend:latest .
-
-# Backend
-docker build -f mnt/user-data/outputs/ani-stream-ops/backend/Dockerfile -t ani-stream-api:latest .
-```
-
-### Run with Docker Compose
-
-Create `docker-compose.yml`:
-
-```yaml
-version: '3.8'
-services:
-  backend:
-    image: ani-stream-api:latest
-    ports:
-      - "8000:8000"
-    environment:
-      - PORT=8000
-
-  frontend:
-    image: ani-stream-frontend:latest
-    ports:
-      - "80:80"
-    environment:
-      - VITE_API_URL=http://localhost:8000
-    depends_on:
-      - backend
-```
-
-Run:
 ```bash
 docker-compose up
 ```
 
----
+Access:
+- Frontend: http://localhost
+- Backend: http://localhost:8000
+- API Docs: http://localhost:8000/docs
 
-## ☸️ Kubernetes Deployment
+### Option 3: Kubernetes
 
 ```bash
-# Apply deployment
-kubectl apply -f deployment.yaml
+# Create namespace and deploy
+kubectl apply -f k8s/
 
-# Watch HPA
-kubectl get hpa -n ani-stream -w
+# Port forward to access
+kubectl port-forward -n ani-stream svc/ani-stream-frontend 80:80
+kubectl port-forward -n ani-stream svc/ani-stream-api 8000:8000
+```
+
+---
+
+## 📁 Project Structure (Production-Grade)
+
+```
+ani-stream-ops/
+├── backend/                    # Python FastAPI
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── main.py            # App factory
+│   │   ├── config.py          # Settings
+│   │   ├── models/            # Pydantic models
+│   │   │   ├── __init__.py
+│   │   │   ├── anime.py
+│   │   │   └── episode.py
+│   │   ├── routes/            # API endpoints
+│   │   │   ├── __init__.py
+│   │   │   ├── anime.py
+│   │   │   ├── episodes.py
+│   │   │   └── health.py
+│   │   ├── services/          # Business logic
+│   │   │   ├── __init__.py
+│   │   │   └── anime_service.py
+│   │   └── utils/             # Utilities
+│   │       ├── __init__.py
+│   │       └── logger.py
+│   ├── tests/                 # Unit tests
+│   ├── main.py                # Entry point
+│   ├── requirements.txt
+│   ├── Dockerfile
+│   ├── .dockerignore
+│   └── README.md
+│
+├── frontend/                   # React + Vite
+│   ├── src/
+│   │   ├── main.jsx
+│   │   ├── App.jsx
+│   │   ├── App.css
+│   │   ├── components/
+│   │   │   ├── Navbar.jsx
+│   │   │   ├── AnimeCard.jsx
+│   │   │   └── AnimeModal.jsx
+│   │   └── api/
+│   │       └── animeApi.js
+│   ├── public/
+│   ├── index.html
+│   ├── vite.config.js
+│   ├── package.json
+│   ├── Dockerfile
+│   ├── nginx.conf
+│   ├── .env.example
+│   └── README.md
+│
+├── k8s/                        # Kubernetes manifests
+│   ├── namespace.yaml
+│   ├── deployment.yaml
+│   ├── service.yaml
+│   ├── hpa.yaml
+│   └── configmap.yaml
+│
+├── .github/
+│   └── workflows/
+│       └── ci-cd.yml           # GitHub Actions
+│
+├── docker-compose.yml
+├── .env.example
+├── .gitignore
+├── README.md
+└── SETUP.md
+```
+
+---
+
+## 🐳 Docker Commands
+
+```bash
+# Build images
+docker-compose build
+
+# Start services
+docker-compose up
+
+# Stop services
+docker-compose down
+
+# View logs
+docker-compose logs -f backend
+docker-compose logs -f frontend
+```
+
+---
+
+## ☸️ Kubernetes Commands
+
+```bash
+# Deploy
+kubectl apply -f k8s/
 
 # View pods
 kubectl get pods -n ani-stream
-```
 
----
+# View services
+kubectl get svc -n ani-stream
 
-## 🐛 Troubleshooting
+# View HPA
+kubectl get hpa -n ani-stream
 
-### Port Already in Use
-```bash
-# Find process using port 8000
-lsof -i :8000
+# Port forwarding
+kubectl port-forward -n ani-stream svc/ani-stream-frontend 80:80
+kubectl port-forward -n ani-stream svc/ani-stream-api 8000:8000
 
-# Kill process
-kill -9 <PID>
-```
-
-### CORS Errors
-Backend allows all origins. For production, update `main.py`:
-```python
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["https://yourdomain.com"],  # Restrict here
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-```
-
-### Module Not Found
-```bash
-# Reinstall dependencies
-pip install --force-reinstall -r requirements.txt
-```
-
-### npm Dependencies Issue
-```bash
-# Clear npm cache
-npm cache clean --force
-
-# Remove node_modules
-rm -rf node_modules package-lock.json
-
-# Reinstall
-npm install
-```
-
----
-
-## 📦 npm Scripts
-
-```bash
-npm run dev      # Start dev server (port 5173)
-npm run build    # Build for production
-npm run preview  # Preview production build
-```
-
----
-
-## 🚀 Production Deployment
-
-### Frontend (Netlify/Vercel)
-```bash
-npm run build
-# Upload `dist/` folder
-```
-
-### Backend (AWS/Heroku)
-```bash
-# Set environment variables
-export PORT=8000
-export DEBUG=False
-
-# Deploy
-python main.py
+# View logs
+kubectl logs -n ani-stream -l app=ani-stream-api
+kubectl logs -n ani-stream -l app=ani-stream-frontend
 ```
 
 ---
 
 ## 📝 Environment Variables
 
-Copy `.env.example` to `.env` and customize:
-
-```bash
-cp .env.example .env
+**Backend (.env):**
+```
+APP_NAME=Ani-Stream-Ops API
+DEBUG=False
+PORT=8000
+HOST=0.0.0.0
+ALLOWED_ORIGINS=*
 ```
 
-Edit as needed:
-- `VITE_API_URL` - Backend URL
-- `PORT` - Backend port
-- `DEBUG` - Debug mode
+**Frontend (.env):**
+```
+VITE_API_URL=http://localhost:8000
+```
 
 ---
 
-## 📞 Support
+## 🔄 CI/CD with GitHub Actions
 
-For issues, check:
-1. Terminal output for error messages
-2. Browser console (F12)
-3. Backend logs at `http://localhost:8000/docs`
-
----
-
-## ✨ Features
-
-✅ Full-stack anime streaming app  
-✅ React 18 + Vite (fast HMR)  
-✅ Python FastAPI backend  
-✅ Mock database (6 anime + episodes)  
-✅ Search & filter functionality  
-✅ Modal detail views  
-✅ Responsive design  
-✅ Docker-ready  
-✅ Kubernetes-ready  
-✅ GitHub Actions CI/CD  
+The pipeline includes:
+1. Run tests
+2. Build Docker images
+3. Push to Amazon ECR
+4. Deploy to EKS
+5. Rollout verification
 
 ---
 
-**Happy streaming! 🎌**
+## 📚 API Endpoints
+
+- `GET /health` - Health check
+- `GET /api/anime` - All anime
+- `GET /api/anime/search?q=query` - Search
+- `GET /api/anime/trending/top` - Trending
+- `GET /api/anime/{id}` - Single anime
+- `GET /api/anime/{id}/episodes` - Episodes
+
+---
+
+## ✨ Production Checklist
+
+- [x] Organized backend structure (models, routes, services)
+- [x] Organized frontend structure (components, api, styles)
+- [x] Docker multi-stage builds
+- [x] Kubernetes manifests with HPA
+- [x] Environment configuration
+- [x] Health checks
+- [x] Logging
+- [x] Non-root Docker user
+- [x] Resource limits
+- [x] Nginx reverse proxy
+- [x] Docker Compose for local development
+- [x] Complete documentation
+
+---
+
+## 🚀 Deployment
+
+### AWS EKS
+
+```bash
+# Create cluster
+exsctl create cluster --name ani-stream --region us-east-1
+
+# Create ECR repos
+aws ecr create-repository --repository-name ani-stream-api
+aws ecr create-repository --repository-name ani-stream-frontend
+
+# Deploy
+kubectl apply -f k8s/
+```
+
+### Heroku
+
+```bash
+heroku create ani-stream-api
+heroku container:push web
+heroku container:release web
+```
+
+---
+
+**Ready for production! 🎌**
